@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Checklist de Equipamentos - Frota</title>
+  <style>
+    :root {
+      --bg-main: #0f2228;
+      --bg-card: #132a30;
+      --bg-input: #193339;
+      --accent-green: #00ff66;
+      --accent-purple: #8000ff;
+      --text-main: #e8f1f2;
+      --text-muted: #8faab0;
+      --danger: #ff4d4d;
+      --warning: #ffaa00;
+      --border: #23454d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding: 14px;
+      padding-bottom: 95px;
+    }
+
+    header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-green);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      color: var(--accent-green);
+      letter-spacing: 0.3px;
+    }
+
+    header p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent-green);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:active {
+      opacity: 0.8;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .item-card.divergente {
+      border-color: var(--warning);
+      background: #1f2b28;
+    }
+
+    .item-card.kit {
+      border-left: 3px solid var(--accent-purple);
+    }
+
+    .item-info {
+      flex: 1;
+    }
+
+    .item-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .kit-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      background: rgba(128, 0, 255, 0.25);
+      color: #d6a8ff;
+      border: 1px solid var(--accent-purple);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .item-detail {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .item-expected {
+      font-size: 0.75rem;
+      color: var(--accent-green);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .item-card.divergente .item-expected {
+      color: var(--warning);
+    }
+
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 6px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:active {
+      background: var(--accent-green);
+      color: #000;
+    }
+
+    .qty-input {
+      width: 42px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 700;
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .footer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--accent-green);
+      color: #071417;
+      border: none;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-green);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal-box h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      color: var(--accent-green);
+    }
+
+    .modal-box p {
+      font-size: 0.9rem;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .modal-box button {
+      background: var(--accent-green);
+      color: #000;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Checklist de Equipamentos</h1>
+    <p>Conferência de materiais e kits por viatura</p>
+  </header>
+
+  <div class="card">
+    <div class="form-group">
+      <label for="veiculo">Selecione o Veículo *</label>
+      <select id="veiculo">
+        <option value="">-- Escolha a viatura --</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="colaborador">Colaborador (Nome / Matrícula) *</label>
+      <input type="text" id="colaborador" placeholder="Digite seu nome ou matrícula" />
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="busca" class="search-box" placeholder="Filtrar equipamento..." />
+    <button type="button" class="btn-secondary" id="btnPreencherPadrao">Restaurar Padrão</button>
+  </div>
+
+  <div class="stats-bar">
+    <span id="totalItens">Total: 0 itens</span>
+    <span id="totalDivergentes">Diferentes do padrão: 0</span>
+  </div>
+
+  <div id="listaEquipamentos"></div>
+
+  <div class="card" style="margin-top: 14px;">
+    <div class="form-group">
+      <label for="observacao">Observações Gerais</label>
+      <textarea id="observacao" rows="3" placeholder="Descreva avarias, itens emprestados, lacres rompidos ou detalhes..."></textarea>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <button type="button" class="btn-submit" id="btnEnviar">Enviar Checklist</button>
+  </div>
+
+  <div class="modal-overlay" id="modalFeedback">
+    <div class="modal-box">
+      <h2 id="modalTitulo">Status</h2>
+      <p id="modalMensagem"></p>
+      <button type="button" onclick="fecharModal()">OK</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // COLE ABAIXO A URL GERADA NA IMPLANTAÇÃO DO GOOGLE APPS SCRIPT:
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwflzmL19J3rZqH7haTOEJCBx4jn50N5OhdWJOdjUbT1uy07s8wZ16R1iGT8F5b5dMF/exec";
+
+    // Lista de veículos: 0001-7 a 0004-7 e 0008-7 a 0020-7
+    const VEICULOS = [
+      "0001-7", "0002-7", "0003-7", "0004-7",
+      "0008-7", "0009-7", "0010-7", "0011-7", "0012-7",
+      "0013-7", "0014-7", "0015-7", ".0016-7", "0017-7",
+      "0018-7", "0019-7", "0020-7"
+    ];
+
+    // Lista oficial de equipamentos e conjuntos (kits)
+    const EQUIPAMENTOS = [
+      { id: 1, nome: "Vara telescópica", padrao: 1, kit: false, detalhe: "" },
+      { id: 2, nome: "Conjunto Vara Seccionável", padrao: 1, kit: true, detalhe: "Formada por: 2 elementos intermediários, 1 elemento da empunhadura e 1 elemento da ponteira." },
+      { id: 3, nome: 'Robô "Bastão pega tudo"', padrao: 1, kit: false, detalhe: "" },
+      { id: 4, nome: "Tesoura de corte a distância", padrao: 1, kit: false, detalhe: "" },
+      { id: 5, nome: "Tesoura de linha viva", padrao: 1, kit: false, detalhe: "" },
+      { id: 6, nome: "Tesoura bico de papagaio", padrao: 1, kit: false, detalhe: "" },
+      { id: 7, nome: "Aplicador de separador primário", padrao: 1, kit: false, detalhe: "" },
+      { id: 8, nome: "Alicate algema", padrao: 1, kit: false, detalhe: "" },
+      { id: 9, nome: "Decapador de cabo", padrao: 1, kit: false, detalhe: "" },
+      { id: 10, nome: "Conjunto Parafusadeira e Impacto", padrao: 1, kit: true, detalhe: "Contém: 1 Parafusadeira c/ bateria, 1 Máquina de impacto c/ bateria, 1 Kit de chaves e 1 Carregador." },
+      { id: 11, nome: "Conjunto Cunha e Kit BTZero", padrao: 1, kit: true, detalhe: "Contém: 1 Cabeçote aplicação/extração de cunha, 1 Kit BTZero Bluetooth (1 coletora, 1 chave e 1 cabo)." },
+      { id: 12, nome: "Conjunto Manta secundária", padrao: 8, kit: true, detalhe: "Conjunto padrão de 8 mantas secundárias." },
+      { id: 13, nome: "Conjunto Cones", padrao: 12, kit: true, detalhe: "Conjunto padrão de 12 cones de sinalização." },
+      { id: 14, nome: "Conjunto Bandeirolas", padrao: 6, kit: true, detalhe: "Conjunto padrão de 6 bandeirolas." },
+      { id: 15, nome: "Conjunto Fitas", padrao: 2, kit: true, detalhe: "Conjunto padrão de 2 fitas de sinalização/isolamento." },
+      { id: 16, nome: "Jack jumper", padrao: 1, kit: false, detalhe: "" },
+      { id: 17, nome: "Conjunto Calço para rodas", padrao: 2, kit: true, detalhe: "Par de calços para rodas (2 unidades)." },
+      { id: 18, nome: "Conjunto Prancha para patola", padrao: 2, kit: true, detalhe: "Par de pranchas para patola (2 unidades)." },
+      { id: 19, nome: "Cobertura do line", padrao: 1, kit: false, detalhe: "" },
+      { id: 20, nome: "Caixa de ferramentas para cesta", padrao: 1, kit: false, detalhe: "" },
+      { id: 21, nome: "Porta sabre para cesta", padrao: 1, kit: false, detalhe: "" },
+      { id: 22, nome: "Catraca de corrente ou fita", padrao: 1, kit: false, detalhe: "" },
+      { id: 23, nome: 'Camelão "come-along" cordoaria', padrao: 1, kit: false, detalhe: "" },
+      { id: 24, nome: 'Camelão "come-along" cabo 1/0', padrao: 1, kit: false, detalhe: "" },
+      { id: 25, nome: 'Camelão "come-along" cabo 336,4', padrao: 1, kit: false, detalhe: "" },
+      { id: 26, nome: "Detector de tensão", padrao: 1, kit: false, detalhe: "" },
+      { id: 27, nome: "Conjunto Aterramento primário", padrao: 4, kit: true, detalhe: "Conjunto padrão de 4 aterramentos primários." },
+      { id: 28, nome: "Conjunto Aterramento secundário", padrao: 4, kit: true, detalhe: "Conjunto padrão de 4 aterramentos secundários." },
+      { id: 29, nome: "Placa de proibido operar este equipamento", padrao: 1, kit: false, detalhe: "" },
+      { id: 30, nome: "Conjunto Placa de passagem de pedestres", padrao: 2, kit: true, detalhe: "Par de placas de passagem de pedestres (2 unidades)." },
+      { id: 31, nome: "DAQC", padrao: 1, kit: false, detalhe: "" },
+      { id: 32, nome: "Ponteira de aço", padrao: 1, kit: false, detalhe: "" },
+      { id: 33, nome: "LB, Loadbuster DAC", padrao: 1, kit: false, detalhe: "" },
+      { id: 34, nome: "Serra japonesa", padrao: 1, kit: false, detalhe: "" },
+      { id: 35, nome: "Carretilha com gancho", padrao: 1, kit: false, detalhe: "" },
+      { id: 36, nome: "Kit Linha de Vida", padrao: 1, kit: true, detalhe: "Contém: 1 corda linha de vida 30m, 1 descensor, 6 mosquetões, 4 fitas tubulares, 4 fitas sling, 1 gancho GO e 1 bolsa." },
+      { id: 37, nome: "Escada extensiva", padrao: 1, kit: false, detalhe: "" },
+      { id: 38, nome: "Escada singela", padrao: 1, kit: false, detalhe: "" },
+      { id: 39, nome: "Nivelador de escada", padrao: 1, kit: false, detalhe: "" },
+      { id: 40, nome: "Tesoura para corte de ramal", padrao: 1, kit: false, detalhe: "" },
+      { id: 41, nome: "ADR2000", padrao: 1, kit: false, detalhe: "" },
+      { id: 42, nome: "Ampistik", padrao: 1, kit: false, detalhe: "" },
+      { id: 43, nome: "WPA", padrao: 1, kit: false, detalhe: "" },
+      { id: 44, nome: "Motosserra", padrao: 1, kit: false, detalhe: "" },
+      { id: 45, nome: "Motopoda", padrao: 1, kit: false, detalhe: "" },
+      { id: 46, nome: "Soquete hidráulico", padrao: 1, kit: false, detalhe: "" },
+      { id: 47, nome: "Sacaposte", padrao: 1, kit: false, detalhe: "" },
+      { id: 48, nome: "Banqueta de linha viva", padrao: 1, kit: false, detalhe: "" },
+      { id: 49, nome: "Conjunto de Broca", padrao: 1, kit: false, detalhe: "" },
+      { id: 50, nome: "Controle do guindauto", padrao: 1, kit: false, detalhe: "" }
+    ];
+
+    // Estado atual das quantidades reais informadas
+    let quantidadesReais = {};
+
+    const selectVeiculo = document.getElementById("veiculo");
+    const inputColaborador = document.getElementById("colaborador");
+    const inputBusca = document.getElementById("busca");
+    const listaEl = document.getElementById("listaEquipamentos");
+    const totalItensEl = document.getElementById("totalItens");
+    const totalDivergentesEl = document.getElementById("totalDivergentes");
+    const btnEnviar = document.getElementById("btnEnviar");
+
+    // Preenche o select de veículos
+    VEICULOS.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = `Veículo ${v}`;
+      selectVeiculo.appendChild(opt);
+    });
+
+    // Recupera último colaborador salvo no celular para agilizar
+    if (localStorage.getItem("ultimo_colaborador")) {
+      inputColaborador.value = localStorage.getItem("ultimo_colaborador");
+    }
+
+    function inicializarQuantidades() {
+      EQUIPAMENTOS.forEach(eq => {
+        quantidadesReais[eq.id] = eq.padrao;
+      });
+    }
+
+    function renderizarLista() {
+      const termo = inputBusca.value.toLowerCase().trim();
+      listaEl.innerHTML = "";
+
+      let divergentesCount = 0;
+
+      EQUIPAMENTOS.forEach(eq => {
+        const qtdAtual = quantidadesReais[eq.id];
+        const isDivergente = qtdAtual !== eq.padrao;
+        if (isDivergente) divergentesCount++;
+
+        if (termo && !eq.nome.toLowerCase().includes(termo) && !eq.detalhe.toLowerCase().includes(termo)) {
+          return;
+        }
+
+        const card = document.createElement("div");
+        card.className = `item-card ${eq.kit ? "kit" : ""} ${isDivergente ? "divergente" : ""}`;
+
+        card.innerHTML = `
+          <div class="item-info">
+            ${eq.kit ? '<span class="kit-badge">CONJUNTO / KIT</span>' : ""}
+            <div class="item-name">${eq.nome}</div>
+            ${eq.detalhe ? `<div class="item-detail">${eq.detalhe}</div>` : ""}
+            <div class="item-expected">Qtd. referência: ${eq.padrao} ${isDivergente ? "(Alterado)" : ""}</div>
+          </div>
+          <div class="qty-control">
+            <button type="button" class="qty-btn" onclick="alterarQtd(${eq.id}, -1)">−</button>
+            <input type="number" min="0" class="qty-input" value="${qtdAtual}" onchange="definirQtd(${eq.id}, this.value)" />
+            <button type="button" class="qty-btn" onclick="alterarQtd(${eq.id}, 1)">+</button>
+          </div>
+        `;
+
+        listaEl.appendChild(card);
+      });
+
+      totalItensEl.textContent = `Total: ${EQUIPAMENTOS.length} itens`;
+      totalDivergentesEl.textContent = `Diferentes da referência: ${divergentesCount}`;
+    }
+
+    window.alterarQtd = function(id, delta) {
+      const novoValor = Math.max(0, (quantidadesReais[id] || 0) + delta);
+      quantidadesReais[id] = novoValor;
+      renderizarLista();
+    };
+
+    window.definirQtd = function(id, valor) {
+      const num = parseInt(valor, 10);
+      quantidadesReais[id] = isNaN(num) || num < 0 ? 0 : num;
+      renderizarLista();
+    };
+
+    document.getElementById("btnPreencherPadrao").addEventListener("click", () => {
+      inicializarQuantidades();
+      renderizarLista();
+    });
+
+    inputBusca.addEventListener("input", renderizarLista);
+
+    function mostrarModal(titulo, mensagem) {
+      document.getElementById("modalTitulo").textContent = titulo;
+      document.getElementById("modalMensagem").textContent = mensagem;
+      document.getElementById("modalFeedback").style.display = "flex";
+    }
+
+    window.fecharModal = function() {
+      document.getElementById("modalFeedback").style.display = "none";
+    };
+
+    btnEnviar.addEventListener("click", async () => {
+      const veiculo = selectVeiculo.value;
+      const colaborador = inputColaborador.value.trim();
+      const observacao = document.getElementById("observacao").value.trim();
+
+      if (!veiculo) {
+        mostrarModal("Atenção", "Selecione o veículo antes de enviar o checklist.");
+        return;
+      }
+
+      if (!colaborador) {
+        mostrarModal("Atenção", "Informe o nome ou matrícula do colaborador.");
+        return;
+      }
+
+      if (SCRIPT_URL === "COLE_AQUI_A_URL_DO_APPS_SCRIPT") {
+        mostrarModal("Configuração Pendente", "Cole a URL do Google Apps Script na variável SCRIPT_URL do código antes de enviar.");
+        return;
+      }
+
+      localStorage.setItem("ultimo_colaborador", colaborador);
+
+      const payload = {
+        veiculo: veiculo,
+        colaborador: colaborador,
+        observacao: observacao,
+        itens: EQUIPAMENTOS.map(eq => ({
+          nome: eq.nome,
+          padrao: eq.padrao,
+          real: quantidadesReais[eq.id]
+        }))
+      };
+
+      btnEnviar.disabled = true;
+      btnEnviar.textContent = "Enviando para planilha...";
+
+      try {
+        // Envio compatível com Google Apps Script sem bloqueio de CORS
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+
+        const resultado = await response.json();
+
+        if (resultado.sucesso) {
+          let msg = `Checklist do veículo ${veiculo} registrado com sucesso na planilha!`;
+          if (resultado.divergencias > 0) {
+            msg += `\n\nForam detectadas ${resultado.divergencias} divergência(s) em relação ao levantamento anterior. Um e-mail de alerta foi enviado para thiago_29marvel@hotmail.com.`;
+          }
+          mostrarModal("Checklist Enviado", msg);
+          document.getElementById("observacao").value = "";
+        } else {
+          mostrarModal("Erro ao Salvar", "Ocorreu um erro na planilha: " + resultado.erro);
+        }
+      } catch (err) {
+        mostrarModal("Erro de Conexão", "Não foi possível conectar com a planilha. Verifique sua internet ou a URL do Apps Script.");
+      } finally {
+        btnEnviar.disabled = false;
+        btnEnviar.textContent = "Enviar Checklist";
+      }
+    });
+
+    // Inicializa
+    inicializarQuantidades();
+    renderizarLista();
+  </script>
+</body>
+</html>
