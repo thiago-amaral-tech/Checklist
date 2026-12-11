@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Checklist de Equipamentos - Frota</title>
+  <!-- Bibliotecas para geração de PDF elegante direto no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg-main: #0f2228;
@@ -269,10 +272,11 @@
       cursor: not-allowed;
     }
 
+    /* Modal de alerta simples */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
@@ -311,6 +315,94 @@
       border-radius: 8px;
       font-weight: 700;
       font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    /* Modal de Pré-visualização do PDF */
+    .pdf-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 20, 23, 0.95);
+      display: none;
+      flex-direction: column;
+      z-index: 300;
+      padding: 12px;
+    }
+
+    .pdf-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px 10px 0 0;
+      padding: 12px 16px;
+    }
+
+    .pdf-modal-header h2 {
+      font-size: 1rem;
+      color: var(--accent-green);
+    }
+
+    .btn-close-pdf {
+      background: transparent;
+      border: 1px solid var(--text-muted);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pdf-viewer-container {
+      flex: 1;
+      background: #2b3a3e;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pdf-viewer-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      flex: 1;
+    }
+
+    .pdf-modal-footer {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0 0 10px 10px;
+      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-download-pdf {
+      flex: 2;
+      background: var(--accent-green);
+      color: #071417;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-edit-pdf {
+      flex: 1;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 0.9rem;
+      font-weight: 600;
       cursor: pointer;
     }
   </style>
@@ -356,9 +448,10 @@
   </div>
 
   <div class="footer-bar">
-    <button type="button" class="btn-submit" id="btnEnviar">Enviar Checklist</button>
+    <button type="button" class="btn-submit" id="btnGerarPDF">Visualizar e Baixar PDF</button>
   </div>
 
+  <!-- Modal de Aviso / Validação -->
   <div class="modal-overlay" id="modalFeedback">
     <div class="modal-box">
       <h2 id="modalTitulo">Status</h2>
@@ -367,17 +460,27 @@
     </div>
   </div>
 
-  <script>
-    // =========================================================================
-    // COLE ABAIXO A URL GERADA NA IMPLANTAÇÃO DO GOOGLE APPS SCRIPT:
-    // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwK_XUHyOekgXxdAnxDBWJAa6xCnUVsm6BZLIZ1SaR7pOfwFcgA9HwSRYcTGURloOkL/exec";
+  <!-- Modal de Pré-visualização do PDF -->
+  <div class="pdf-modal-overlay" id="modalPDF">
+    <div class="pdf-modal-header">
+      <h2>Pré-visualização do Relatório (PDF)</h2>
+      <button type="button" class="btn-close-pdf" onclick="fecharModalPDF()">✕ Fechar</button>
+    </div>
+    <div class="pdf-viewer-container">
+      <iframe id="iframePDF" title="Pré-visualização do Checklist em PDF"></iframe>
+    </div>
+    <div class="pdf-modal-footer">
+      <button type="button" class="btn-edit-pdf" onclick="fecharModalPDF()">Voltar / Editar</button>
+      <button type="button" class="btn-download-pdf" id="btnConfirmarDownload">⬇ Baixar PDF</button>
+    </div>
+  </div>
 
+  <script>
     // Lista de veículos: 0001-7 a 0004-7 e 0008-7 a 0020-7
     const VEICULOS = [
       "0001-7", "0002-7", "0003-7", "0004-7",
       "0008-7", "0009-7", "0010-7", "0011-7", "0012-7",
-      "0013-7", "0014-7", "0015-7", ".0016-7", "0017-7",
+      "0013-7", "0014-7", "0015-7", "0016-7", "0017-7",
       "0018-7", "0019-7", "0020-7"
     ];
 
@@ -435,8 +538,9 @@
       { id: 50, nome: "Controle do guindauto", padrao: 1, kit: false, detalhe: "" }
     ];
 
-    // Estado atual das quantidades reais informadas
     let quantidadesReais = {};
+    let pdfDocAtual = null;
+    let nomeArquivoAtual = "";
 
     const selectVeiculo = document.getElementById("veiculo");
     const inputColaborador = document.getElementById("colaborador");
@@ -444,9 +548,8 @@
     const listaEl = document.getElementById("listaEquipamentos");
     const totalItensEl = document.getElementById("totalItens");
     const totalDivergentesEl = document.getElementById("totalDivergentes");
-    const btnEnviar = document.getElementById("btnEnviar");
+    const btnGerarPDF = document.getElementById("btnGerarPDF");
 
-    // Preenche o select de veículos
     VEICULOS.forEach(v => {
       const opt = document.createElement("option");
       opt.value = v;
@@ -454,7 +557,6 @@
       selectVeiculo.appendChild(opt);
     });
 
-    // Recupera último colaborador salvo no celular para agilizar
     if (localStorage.getItem("ultimo_colaborador")) {
       inputColaborador.value = localStorage.getItem("ultimo_colaborador");
     }
@@ -533,13 +635,220 @@
       document.getElementById("modalFeedback").style.display = "none";
     };
 
-    btnEnviar.addEventListener("click", async () => {
+    window.fecharModalPDF = function() {
+      document.getElementById("modalPDF").style.display = "none";
+      const iframe = document.getElementById("iframePDF");
+      if (iframe.src) {
+        URL.revokeObjectURL(iframe.src);
+        iframe.src = "";
+      }
+    };
+
+    function formatarDataHoraArquivo(dataObj) {
+      const pad = (n) => String(n).padStart(2, "0");
+      const dia = pad(dataObj.getDate());
+      const mes = pad(dataObj.getMonth() + 1);
+      const ano = dataObj.getFullYear();
+      const hora = pad(dataObj.getHours());
+      const min = pad(dataObj.getMinutes());
+      const seg = pad(dataObj.getSeconds());
+      return `${dia}-${mes}-${ano}_${hora}-${min}-${seg}`;
+    }
+
+    function construirPDF(veiculo, colaborador, observacao, dataObj) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      const dataFormatada = dataObj.toLocaleDateString("pt-BR");
+      const horaFormatada = dataObj.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+      let totalDivergencias = 0;
+
+      const linhasTabela = EQUIPAMENTOS.map((eq, index) => {
+        const real = quantidadesReais[eq.id];
+        const divergente = real !== eq.padrao;
+        if (divergente) totalDivergencias++;
+
+        const descricaoCompleta = eq.detalhe
+          ? `${eq.nome}\n${eq.detalhe}`
+          : eq.nome;
+
+        return [
+          String(index + 1).padStart(2, "0"),
+          descricaoCompleta,
+          eq.padrao,
+          real,
+          divergente ? (real < eq.padrao ? "FALTANDO" : "EXCEDENTE") : "OK"
+        ];
+      });
+
+      // --- CABEÇALHO ---
+      doc.setFillColor(15, 34, 40);
+      doc.rect(0, 0, 210, 32, "F");
+
+      doc.setFillColor(0, 200, 83);
+      doc.rect(0, 0, 210, 2.5, "F");
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("CHECKLIST DE EQUIPAMENTOS - FROTA", 14, 14);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(180, 205, 210);
+      doc.text("Relatório Oficial de Conferência de Materiais e Kits por Viatura", 14, 21);
+
+      doc.setFillColor(0, 200, 83);
+      doc.roundedRect(156, 8, 40, 16, 2, 2, "F");
+      doc.setTextColor(10, 25, 30);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text("VIATURA", 176, 13.5, { align: "center" });
+      doc.setFontSize(12);
+      doc.text(veiculo, 176, 20.5, { align: "center" });
+
+      // --- INFORMAÇÕES GERAIS ---
+      doc.setFillColor(244, 247, 248);
+      doc.setDrawColor(210, 220, 224);
+      doc.roundedRect(14, 37, 182, 22, 2, 2, "FD");
+
+      doc.setTextColor(40, 50, 55);
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "bold");
+      doc.text("COLABORADOR:", 18, 44);
+      doc.setFont("helvetica", "normal");
+      doc.text(colaborador.toUpperCase(), 45, 44);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("DATA / HORA:", 18, 52);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${dataFormatada} às ${horaFormatada}`, 45, 52);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("TOTAL DE ITENS:", 125, 44);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${EQUIPAMENTOS.length} itens cadastrados`, 155, 44);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("DIVERGÊNCIAS:", 125, 52);
+      if (totalDivergencias > 0) {
+        doc.setTextColor(210, 45, 45);
+        doc.setFont("helvetica", "bold");
+        doc.text(`${totalDivergencias} item(ns) alterado(s)`, 155, 52);
+      } else {
+        doc.setTextColor(0, 145, 60);
+        doc.setFont("helvetica", "bold");
+        doc.text("Nenhuma (100% Padrão)", 155, 52);
+      }
+
+      // --- TABELA DE EQUIPAMENTOS ---
+      doc.autoTable({
+        startY: 64,
+        head: [["#", "Equipamento / Composição do Kit", "Padrão", "Qtd. Atual", "Status"]],
+        body: linhasTabela,
+        theme: "grid",
+        margin: { left: 14, right: 14, bottom: 20 },
+        styles: {
+          font: "helvetica",
+          fontSize: 8.5,
+          cellPadding: 2.8,
+          textColor: [30, 40, 45],
+          lineColor: [215, 222, 226],
+          lineWidth: 0.2,
+          valign: "middle"
+        },
+        headStyles: {
+          fillColor: [19, 42, 48],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          fontSize: 8.5,
+          halign: "center"
+        },
+        alternateRowStyles: {
+          fillColor: [249, 251, 252]
+        },
+        columnStyles: {
+          0: { halign: "center", cellWidth: 10, fontStyle: "bold", textColor: [110, 125, 130] },
+          1: { halign: "left", cellWidth: 112 },
+          2: { halign: "center", cellWidth: 18 },
+          3: { halign: "center", cellWidth: 20, fontStyle: "bold" },
+          4: { halign: "center", cellWidth: 22, fontStyle: "bold" }
+        },
+        didParseCell: function(data) {
+          if (data.section === "body" && data.column.index === 1) {
+            const rawText = String(data.cell.raw || "");
+            if (rawText.includes("\n")) {
+              data.cell.styles.fontStyle = "normal";
+            } else {
+              data.cell.styles.fontStyle = "bold";
+            }
+          }
+
+          if (data.section === "body") {
+            const status = data.row.raw[4];
+            if (status !== "OK") {
+              data.cell.styles.fillColor = [255, 243, 235];
+              if (data.column.index === 3 || data.column.index === 4) {
+                data.cell.styles.textColor = [200, 40, 40];
+              }
+            } else if (data.column.index === 4) {
+              data.cell.styles.textColor = [0, 140, 60];
+            }
+          }
+        },
+        didDrawPage: function(data) {
+          const pageCount = doc.internal.getNumberOfPages();
+          doc.setFontSize(8);
+          doc.setTextColor(130, 140, 145);
+          doc.text(
+            `Viatura ${veiculo} • Conferido por ${colaborador} em ${dataFormatada} às ${horaFormatada}`,
+            14,
+            doc.internal.pageSize.height - 8
+          );
+          doc.text(
+            `Página ${data.pageNumber} de ${pageCount}`,
+            doc.internal.pageSize.width - 14,
+            doc.internal.pageSize.height - 8,
+            { align: "right" }
+          );
+        }
+      });
+
+      // --- OBSERVAÇÕES GERAIS (SEM ASSINATURA) ---
+      let finalY = doc.lastAutoTable.finalY + 8;
+
+      if (finalY > 265) {
+        doc.addPage();
+        finalY = 20;
+      }
+
+      doc.setFillColor(244, 247, 248);
+      doc.setDrawColor(210, 220, 224);
+      const obsTexto = observacao || "Nenhuma observação registrada.";
+      const linhasObs = doc.splitTextToSize(obsTexto, 174);
+      const alturaBoxObs = Math.max(18, linhasObs.length * 4.5 + 10);
+
+      doc.roundedRect(14, finalY, 182, alturaBoxObs, 2, 2, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(19, 42, 48);
+      doc.text("OBSERVAÇÕES GERAIS:", 18, finalY + 6);
+
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(50, 60, 65);
+      doc.text(linhasObs, 18, finalY + 12);
+
+      return doc;
+    }
+
+    btnGerarPDF.addEventListener("click", () => {
       const veiculo = selectVeiculo.value;
       const colaborador = inputColaborador.value.trim();
       const observacao = document.getElementById("observacao").value.trim();
 
       if (!veiculo) {
-        mostrarModal("Atenção", "Selecione o veículo antes de enviar o checklist.");
+        mostrarModal("Atenção", "Selecione o veículo antes de gerar o PDF.");
         return;
       }
 
@@ -548,55 +857,28 @@
         return;
       }
 
-      if (SCRIPT_URL === "COLE_AQUI_A_URL_DO_APPS_SCRIPT") {
-        mostrarModal("Configuração Pendente", "Cole a URL do Google Apps Script na variável SCRIPT_URL do código antes de enviar.");
-        return;
-      }
-
       localStorage.setItem("ultimo_colaborador", colaborador);
 
-      const payload = {
-        veiculo: veiculo,
-        colaborador: colaborador,
-        observacao: observacao,
-        itens: EQUIPAMENTOS.map(eq => ({
-          nome: eq.nome,
-          padrao: eq.padrao,
-          real: quantidadesReais[eq.id]
-        }))
-      };
+      const agora = new Date();
+      pdfDocAtual = construirPDF(veiculo, colaborador, observacao, agora);
 
-      btnEnviar.disabled = true;
-      btnEnviar.textContent = "Enviando para planilha...";
+      const veiculoLimpo = veiculo.replace(/[^a-zA-Z0-9-_]/g, "");
+      const stampDataHora = formatarDataHoraArquivo(agora);
+      nomeArquivoAtual = `Veiculo_${veiculoLimpo}_${stampDataHora}.pdf`;
 
-      try {
-        // Envio compatível com Google Apps Script sem bloqueio de CORS
-        const response = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
+      const pdfBlob = pdfDocAtual.output("blob");
+      const pdfUrl = URL.createObjectURL(pdfBlob);
 
-        const resultado = await response.json();
+      document.getElementById("iframePDF").src = pdfUrl;
+      document.getElementById("modalPDF").style.display = "flex";
+    });
 
-        if (resultado.sucesso) {
-          let msg = `Checklist do veículo ${veiculo} registrado com sucesso na planilha!`;
-          if (resultado.divergencias > 0) {
-            msg += `\n\nForam detectadas ${resultado.divergencias} divergência(s) em relação ao levantamento anterior. Um e-mail de alerta foi enviado para thiago_29marvel@hotmail.com.`;
-          }
-          mostrarModal("Checklist Enviado", msg);
-          document.getElementById("observacao").value = "";
-        } else {
-          mostrarModal("Erro ao Salvar", "Ocorreu um erro na planilha: " + resultado.erro);
-        }
-      } catch (err) {
-        mostrarModal("Erro de Conexão", "Não foi possível conectar com a planilha. Verifique sua internet ou a URL do Apps Script.");
-      } finally {
-        btnEnviar.disabled = false;
-        btnEnviar.textContent = "Enviar Checklist";
+    document.getElementById("btnConfirmarDownload").addEventListener("click", () => {
+      if (pdfDocAtual && nomeArquivoAtual) {
+        pdfDocAtual.save(nomeArquivoAtual);
       }
     });
 
-    // Inicializa
     inicializarQuantidades();
     renderizarLista();
   </script>
